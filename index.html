@@ -8,7 +8,7 @@ input,select,button{font:inherit;padding:8px;border:1px solid #aab;border-radius
 button{background:#2f6fad;color:#fff;cursor:pointer}
 .wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;background:#fff;text-align:center}
 th,td{border:1px solid #789;padding:6px;white-space:nowrap}th{background:#5b9bd5;color:#fff}
-.full{background:#9ee2b0}.part{background:#ffe58a}.sep{border-right:3px solid #333}
+.full{background:#9ee2b0}.part{background:#ffe58a}.flag{background:#f8b4b4}.sep{border-right:3px solid #333}
 #msg{text-align:center;color:#b42318;min-height:1.4em}
 </style></head><body>
 <h1>مرآة متابعة سير الاختبارات - الفصل الأول 1448هـ<br><small>مدرسة حنين الابتدائية</small></h1>
@@ -62,11 +62,14 @@ function draw(){
     const list=data.exams.filter(e=>e.subject===s);
     h+='<tr><td><b>'+s+'</b><br><small>'+DATES[s]+'</small></td>';
     ST.forEach((n,st)=>list.forEach((e,i)=>{
-      const c=e.stages[st],cls=c.total&&c.count===c.total?'full':c.count?'part':'';
-      h+='<td class="'+cls+(i?'':' sep')+'" title="'+esc(c.info)+'">';
-      h+=cls==='full'?'✔':c.count?c.count+' من '+c.total:'';
+      const c=e.stages[st],cls=c.note?'flag':c.total&&c.count===c.total?'full':c.count?'part':'';
+      h+='<td class="'+cls+(i?'':' sep')+'" title="'+esc(c.info+(c.note?'\nملاحظة: '+c.note:''))+'">';
+      h+=c.total&&c.count===c.total?'✔':c.count?c.count+' من '+c.total:'';
       if(c.can)h+=' <button data-a="done" data-s="'+s+'" data-g="'+e.grade+'" data-n="'+st+'">تم</button>';
       if(head&&c.count)h+=' <button data-a="cancel" data-s="'+s+'" data-g="'+e.grade+'" data-n="'+st+'" title="إلغاء">✕</button>';
+      const at=' data-s="'+s+'" data-g="'+e.grade+'" data-n="'+st+'"';
+      if(c.canNote)h+=' <button data-a="note"'+at+' title="تسجيل ملاحظة">⚠</button>';
+      if(c.canSolve)h+=' <button data-a="solve"'+at+'>حُلّت</button>';
       h+='</td>';
     }));
     h+='</tr>';
@@ -80,7 +83,7 @@ function draw(){
   document.querySelectorAll('[data-a]').forEach(b=>b.onclick=async()=>{
     const d=b.dataset,o={op:d.a,subject:d.s,grade:d.g,stage:d.n};
     if(d.a==='done'){if(!confirm(ST[d.n]+' - '+d.s+' '+d.g+'؟'))return;}
-    else{o.why=prompt('سبب الإلغاء');if(!o.why)return;}
+    else if(d.a!=='solve'){o.why=prompt(d.a==='note'?'اكتب الملاحظة':'سبب الإلغاء');if(!o.why)return;}
     b.disabled=true;
     if(await api(o))load();else b.disabled=false;
   });
