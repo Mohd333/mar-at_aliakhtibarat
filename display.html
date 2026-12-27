@@ -1,0 +1,51 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>شاشة مرآة الاختبارات</title>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+body{font-family:Tajawal,Tahoma,sans-serif;background:#0b1628;color:#e8eef8;padding:.8vw;font-size:clamp(11px,.78vw,22px)}
+header{display:flex;justify-content:space-between;align-items:center}h1{font-size:2em}
+#kpi{display:grid;grid-template-columns:repeat(5,1fr);gap:.6vw;margin:.6vw 0}
+.k{background:#14233d;border-radius:10px;padding:.5em 1em}.k b{font-size:2em;margin-inline-start:.4em}
+.bar{height:6px;background:#2a3b5c;border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:#2fd07a}
+#grid{display:grid;grid-template-columns:repeat(4,1fr);gap:.6vw}
+.card{background:#14233d;border-radius:10px;padding:.5em;border-top:5px solid #5b9bd5}
+.card.end{border-color:#2fd07a;background:#123326}
+h2{font-size:1.25em;display:flex;justify-content:space-between}
+.row{display:flex;gap:.4em;padding:.2em 0;border-top:1px solid #26395c}
+.row>span{width:7.2em;flex:none;color:#9fb2d1}.row div{display:flex;flex-wrap:wrap;gap:.25em}
+em{font-style:normal;border-radius:5px;padding:0 .4em;background:#26344f;color:#8fa0bd}
+em.ok{background:#1c7a4b;color:#fff}em.now{background:#f4c542;color:#1d1a0a;font-weight:700}
+small{opacity:.8;direction:ltr;display:inline-block;margin-inline-start:.3em}
+@media(max-width:800px){#grid,#kpi{grid-template-columns:1fr}body{font-size:14px}}
+</style></head><body>
+<header><h1>مرآة سير الاختبارات · مدرسة حنين الابتدائية</h1><div><span id="clock"></span> <button onclick="document.documentElement.requestFullscreen()">ملء الشاشة</button></div></header>
+<div id="kpi"></div><div id="grid">جارٍ التحميل…</div>
+<script>
+const API='ضع_رابط_Apps_Script_هنا';
+const ST=['استلام الأسئلة','التصحيح','المراجعة','المطابقة','الرصد'];
+const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const done=c=>c.total>0&&c.count===c.total;
+async function load(){
+  try{
+    const d=await(await fetch(API,{method:'POST',body:JSON.stringify({op:'screen',key:location.hash.slice(1)})})).json();
+    if(d.error)throw new Error(d.error);
+    draw(d.exams);
+    clock.textContent='آخر تحديث '+new Date().toLocaleTimeString('ar-SA');
+  }catch(e){clock.textContent='تعذر التحديث: '+e.message;}
+  setTimeout(load,20000);
+}
+function draw(x){
+  kpi.innerHTML=ST.map((n,i)=>{const k=x.filter(e=>done(e.stages[i])).length;return '<div class="k">'+n+'<b>'+k+'/'+x.length+'</b><div class="bar"><i style="width:'+100*k/x.length+'%"></i></div></div>';}).join('');
+  const order=['الثالث','الرابع','الخامس','السادس'];
+  grid.innerHTML=order.flatMap(g=>x.filter(e=>e.grade===g)).map(e=>'<div class="card'+(e.stages.every(done)?' end':'')+'"><h2>'+e.subject+'<span>'+e.grade+'</span></h2>'+e.stages.map((c,i)=>{
+    const open=i===0||done(e.stages[i-1]);
+    return '<div class="row"><span>'+ST[i]+'</span><div>'+c.items.map(t=>{
+      const who=t.by||t.o||(i===2?e.reviewer||'لم يعيّن مراجع':'الكنترول');
+      return '<em class="'+(t.by?'ok':open?'now':'')+'">'+(t.by?'✔ ':'')+esc(who)+(t.at?'<small>'+esc(t.at)+'</small>':'')+'</em>';
+    }).join('')+'</div></div>';
+  }).join('')+'</div>').join('');
+}
+onhashchange=()=>location.reload();
+load();
+</script></body></html>
