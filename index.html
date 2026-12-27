@@ -76,7 +76,7 @@ function draw(){
   });
   h+='</table></div>';
   if(head){
-    h+='<h3>تعيين المراجعين</h3>'+data.exams.map((e,i)=>'<p>'+e.subject+' - '+e.grade+' <select data-i="'+i+'"><option value="">اختر</option>'+data.teachers.map(t=>'<option'+(t===e.reviewer?' selected':'')+'>'+esc(t)+'</option>').join('')+'</select></p>').join('');
+    h+='<h3>تعيين المراجعين</h3>'+data.exams.map((e,i)=>'<p>'+e.subject+' - '+e.grade+': '+e.reviewers.map(t=>'<button data-r="'+i+'" data-w="'+esc(t)+'">'+esc(t)+' ✕</button> ').join('')+'<select data-i="'+i+'"><option value="">+ إضافة مراجع</option>'+data.teachers.filter(t=>!e.reviewers.includes(t)).map(t=>'<option>'+esc(t)+'</option>').join('')+'</select></p>').join('');
   }
   $('app').innerHTML=h;
   $('out').onclick=login;
@@ -87,7 +87,13 @@ function draw(){
     b.disabled=true;
     if(await api(o))load();else b.disabled=false;
   });
+  document.querySelectorAll('[data-r]').forEach(b=>b.onclick=async()=>{
+    const e=data.exams[b.dataset.r];
+    if(!confirm('حذف المراجع '+b.dataset.w+'؟'))return;
+    if(await api({op:'unreviewer',subject:e.subject,grade:e.grade,who:b.dataset.w}))load();
+  });
   document.querySelectorAll('select').forEach(x=>x.onchange=async()=>{
+    if(!x.value)return;
     const e=data.exams[x.dataset.i];x.blur();
     if(await api({op:'reviewer',subject:e.subject,grade:e.grade,who:x.value}))load();
   });
