@@ -9,17 +9,17 @@ header{display:flex;justify-content:space-between;align-items:center}h1{font-siz
 .k{background:#fff;border:1px solid #c5d5e8;border-radius:8px;padding:2px 10px;font-weight:700}.k b{font-size:1.4em;margin-inline-start:.4em}
 .bar{height:5px;background:#dbe5f0;border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:#15803d}
 #grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-.card{background:#fff;border:1px solid #c5d5e8;border-radius:8px;padding:2px 6px;border-top:5px solid #2f6fad}
-.card.end{border-color:#15803d;background:#e3f6e9}
-h2{font-size:1.1em;display:flex;justify-content:space-between;color:#1d5f9e}
-.row{display:flex;gap:.3em;padding:.1em 0;border-top:1px solid #e1e8f2}
-.row>span{width:6.8em;flex:none;font-weight:700}.row div{display:flex;flex-wrap:wrap;gap:.2em}
-em{font-style:normal;border-radius:4px;padding:0 .35em;background:#edf0f4;color:#4b5a70}
-em.ok{background:#15803d;color:#fff}em.now{background:#ffd54a;color:#1d1a0a;font-weight:700}
+.card{background:#fff;border:2px solid var(--m);border-radius:8px;overflow:hidden}
+.g0{--m:#7258A4;--l:#EFEAF7;--d:#5A4488}.g1{--m:#3D7EB9;--l:#E4EEF8;--d:#2C5F93}.g2{--m:#07A869;--l:#E3F5EC;--d:#057A4D}.g3{--m:#E27A2E;--l:#FCEBDD;--d:#B85A14}
+h2{font-size:1.1em;display:flex;justify-content:space-between;background:var(--m);color:#fff;padding:0 6px}
+.row{display:flex;gap:.3em;padding:.1em 6px}.row:nth-of-type(odd){background:var(--l)}
+.row>span{width:6.8em;flex:none;font-weight:700;color:var(--d)}.row div{display:flex;flex-wrap:wrap;gap:.2em}
+em{font-style:normal;border-radius:4px;padding:0 .35em;background:#fff;border:1px solid #9aa7b8;color:#44536a}
+em.ok{background:#146c2e;border-color:#fff;color:#fff}em.now{background:#ffd54a;border-color:#8a6a00;color:#1d1a0a;font-weight:700}em.red{background:#c62828;border-color:#fff;color:#fff;font-weight:700}#key{display:flex;gap:.4em}
 small{direction:ltr;display:inline-block;margin-inline-start:.3em;font-size:.8em}
 @media(max-width:800px){#grid,#kpi{grid-template-columns:1fr}}
 </style></head><body>
-<header><h1>مرآة سير الاختبارات · مدرسة حنين الابتدائية</h1><div><span id="clock"></span> <button onclick="document.documentElement.requestFullscreen()">ملء الشاشة</button></div></header>
+<header><h1>مرآة سير الاختبارات · مدرسة حنين الابتدائية</h1><div id="key"><em>لم يبدأ</em><em class="now">قيد الإنجاز</em><em class="ok">✔ مكتمل</em><em class="red">⚠ ملاحظة أو تأخير</em></div><div><span id="clock"></span> <button onclick="document.documentElement.requestFullscreen()">ملء الشاشة</button></div></header>
 <div id="kpi"></div><div id="grid">جارٍ التحميل…</div>
 <script>
 const API='https://script.google.com/macros/s/AKfycbxb3BeeMC34G16tIJ2chE4r81jfeUuPQsJ-XvSV9AI8tz6ZxXKjkK-ve1rqfJLIA_6A/exec';
@@ -39,12 +39,12 @@ async function load(){
 function draw(x){
   kpi.innerHTML=ST.map((n,i)=>{const k=x.filter(e=>done(e.stages[i])).length;return '<div class="k">'+n+'<b>'+k+'/'+x.length+'</b><div class="bar"><i style="width:'+100*k/x.length+'%"></i></div></div>';}).join('');
   const order=['الثالث','الرابع','الخامس','السادس'];
-  grid.innerHTML=order.flatMap(g=>x.filter(e=>e.grade===g)).map(e=>'<div class="card'+(e.stages.every(done)?' end':'')+'"><h2>'+e.subject+'<span>'+e.grade+'</span></h2>'+e.stages.map((c,i)=>{
+  grid.innerHTML=order.flatMap(g=>x.filter(e=>e.grade===g)).map(e=>'<div class="card g'+order.indexOf(e.grade)+'"><h2>'+e.subject+(e.stages.every(done)?' ✔':'')+'<span>'+e.grade+'</span></h2>'+e.stages.map((c,i)=>{
     const open=i===0||done(e.stages[i-1]);
     return '<div class="row"><span>'+ST[i]+'</span><div>'+c.items.map(t=>{
       const who=t.by||t.o||(i===2?e.reviewer||'لم يعيّن مراجع':'لجنة التحكم والضبط');
       return '<em class="'+(t.by?'ok':open?'now':'')+'">'+(t.by?'✔ ':'')+esc(who)+(t.at?'<small>'+esc(t.at)+'</small>':'')+'</em>';
-    }).join('')+'</div></div>';
+    }).join('')+(c.note?'<em class="red">⚠ '+esc(c.note)+'</em>':'')+'</div></div>';
   }).join('')+'</div>').join('');
 }
 function fit(){
