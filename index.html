@@ -1,0 +1,93 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>مرآة الاختبارات - مدرسة حنين الابتدائية</title>
+<style>
+body{font-family:Tahoma,Arial,sans-serif;margin:0;padding:12px;background:#f5f8fc;color:#1d2939}
+h1{font-size:1.3rem;text-align:center;color:#2f6fad}
+.box{max-width:320px;margin:30px auto;display:grid;gap:8px}
+input,select,button{font:inherit;padding:8px;border:1px solid #aab;border-radius:6px}
+button{background:#2f6fad;color:#fff;cursor:pointer}
+.wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;background:#fff;text-align:center}
+th,td{border:1px solid #789;padding:6px;white-space:nowrap}th{background:#5b9bd5;color:#fff}
+.full{background:#9ee2b0}.part{background:#ffe58a}.sep{border-right:3px solid #333}
+#msg{text-align:center;color:#b42318;min-height:1.4em}
+</style></head><body>
+<h1>مرآة متابعة سير الاختبارات - الفصل الأول 1448هـ<br><small>مدرسة حنين الابتدائية</small></h1>
+<div id="msg"></div><div id="app"></div>
+<script>
+const API='https://script.google.com/macros/s/AKfycbxb3BeeMC34G16tIJ2chE4r81jfeUuPQsJ-XvSV9AI8tz6ZxXKjkK-ve1rqfJLIA_6A/exec';
+const ST=['استلام الأسئلة','صُحِّحت','روجعت','طُوبقت','رُصدت'],GR=['الثالث','الرابع','الخامس','السادس'];
+const DATES={'إنجليزي':'الخميس 7/22','رياضيات':'الأحد 7/25','لغتي':'الاثنين 7/26','علوم':'الثلاثاء 7/27'};
+let token=sessionStorage.getItem('t')||'',data,timer;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+async function api(o){
+  $('msg').textContent='';
+  try{
+    const r=await(await fetch(API,{method:'POST',body:JSON.stringify({...o,token})})).json();
+    if(r.error)throw new Error(r.error);
+    return r;
+  }catch(e){
+    $('msg').textContent=e.message;
+    if(e.message.includes('انتهت'))login();
+    else if(e.message.includes('غيّر'))change();
+  }
+}
+function login(){
+  clearInterval(timer);token='';sessionStorage.removeItem('t');
+  $('app').innerHTML='<div class="box"><input id="id" placeholder="اسم المستخدم (أول مرة: رقمك التسلسلي)"><input id="pw" type="password" placeholder="كلمة المرور أو الرمز المؤقت"><button id="go">دخول</button></div>';
+  $('go').onclick=async()=>{
+    const r=await api({op:'login',id:$('id').value,pass:$('pw').value});
+    if(!r)return;
+    token=r.token;sessionStorage.setItem('t',token);
+    r.mustChange?change():start();
+  };
+}
+function change(){
+  clearInterval(timer);
+  $('app').innerHTML='<div class="box">أكّد بياناتك<input id="ph" placeholder="رقم الجوال 05xxxxxxxx" inputmode="numeric"><input id="nu" placeholder="اسم مستخدم جديد"><input id="n1" type="password" placeholder="كلمة مرور جديدة"><input id="n2" type="password" placeholder="أعد كلمة المرور"><button id="sv">حفظ</button></div>';
+  $('sv').onclick=async()=>{
+    if($('n1').value!==$('n2').value){$('msg').textContent='كلمتا المرور غير متطابقتين';return;}
+    if(await api({op:'password',user:$('nu').value,phone:$('ph').value,pass:$('n1').value}))start();
+  };
+}
+function start(){clearInterval(timer);load();timer=setInterval(load,20000);}
+async function load(){
+  if(document.activeElement.tagName==='SELECT')return;
+  const r=await api({op:'state'});if(r){data=r;draw();}
+}
+function draw(){
+  const head=data.user.role==='رئيس';
+  let h='<p>'+esc(data.user.name)+' <button id="out">خروج</button></p><div class="wrap"><table><tr><th rowspan="2">المادة</th>'+ST.map(s=>'<th colspan="4" class="sep">'+s+'</th>').join('')+'</tr><tr>'+ST.map(()=>GR.map((g,i)=>'<th'+(i?'':' class="sep"')+'>'+g+'</th>').join('')).join('')+'</tr>';
+  Object.keys(DATES).forEach(s=>{
+    const list=data.exams.filter(e=>e.subject===s);
+    h+='<tr><td><b>'+s+'</b><br><small>'+DATES[s]+'</small></td>';
+    ST.forEach((n,st)=>list.forEach((e,i)=>{
+      const c=e.stages[st],cls=c.total&&c.count===c.total?'full':c.count?'part':'';
+      h+='<td class="'+cls+(i?'':' sep')+'" title="'+esc(c.info)+'">';
+      h+=cls==='full'?'✔':c.count?c.count+' من '+c.total:'';
+      if(c.can)h+=' <button data-a="done" data-s="'+s+'" data-g="'+e.grade+'" data-n="'+st+'">تم</button>';
+      if(head&&c.count)h+=' <button data-a="cancel" data-s="'+s+'" data-g="'+e.grade+'" data-n="'+st+'" title="إلغاء">✕</button>';
+      h+='</td>';
+    }));
+    h+='</tr>';
+  });
+  h+='</table></div>';
+  if(head){
+    h+='<h3>تعيين المراجعين</h3>'+data.exams.map((e,i)=>'<p>'+e.subject+' - '+e.grade+' <select data-i="'+i+'"><option value="">اختر</option>'+data.teachers.map(t=>'<option'+(t===e.reviewer?' selected':'')+'>'+esc(t)+'</option>').join('')+'</select></p>').join('');
+  }
+  $('app').innerHTML=h;
+  $('out').onclick=login;
+  document.querySelectorAll('[data-a]').forEach(b=>b.onclick=async()=>{
+    const d=b.dataset,o={op:d.a,subject:d.s,grade:d.g,stage:d.n};
+    if(d.a==='done'){if(!confirm(ST[d.n]+' - '+d.s+' '+d.g+'؟'))return;}
+    else{o.why=prompt('سبب الإلغاء');if(!o.why)return;}
+    b.disabled=true;
+    if(await api(o))load();else b.disabled=false;
+  });
+  document.querySelectorAll('select').forEach(x=>x.onchange=async()=>{
+    const e=data.exams[x.dataset.i];x.blur();
+    if(await api({op:'reviewer',subject:e.subject,grade:e.grade,who:x.value}))load();
+  });
+}
+token?start():login();
+</script></body></html>
