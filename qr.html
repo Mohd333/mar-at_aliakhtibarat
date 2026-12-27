@@ -1,0 +1,23 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>باركود المظاريف</title>
+<style>
+body{font-family:Tahoma,sans-serif;margin:0;text-align:center}
+#g{display:grid;grid-template-columns:1fr 1fr;gap:6mm;padding:6mm}
+.c{border:3px solid var(--m);border-radius:8px;padding:4mm;break-inside:avoid;height:118mm;box-sizing:border-box}
+.c h2{margin:0 0 4mm;background:var(--m);color:#fff;padding:2mm;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.q img,.q canvas{margin:auto;max-width:65mm}
+@page{size:A4;margin:8mm}@media print{button{display:none}#g{padding:0}}
+</style></head><body>
+<button onclick="print()">طباعة</button><div id="g"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+const SUB=['إنجليزي','رياضيات','لغتي','علوم'],GR=['الثالث','الرابع','الخامس','السادس'],C=['#7258A4','#3D7EB9','#07A869','#E27A2E'];
+const base=new URL('index.html',location.href).href;
+function card(title,url,color){
+  const d=document.createElement('div');d.className='c';d.style.setProperty('--m',color);
+  d.innerHTML='<h2>'+title+'</h2><div class="q"></div><p>امسح الباركود ثم سجّل الدخول</p>';
+  g.appendChild(d);
+  new QRCode(d.querySelector('.q'),{text:url,width:250,height:250});
+}
+GR.forEach((gr,j)=>SUB.forEach((s,i)=>card(s+' - الصف '+gr,base+'#e='+i+'-'+j,C[j])));
+card('لوحة لجنة التحكم والضبط (كل المهام)',base,'#2f6fad');
+</script></body></html>
